@@ -1,13 +1,55 @@
-﻿//#define STAGE01
-//#define STAGE02
-//#define STAGE03
+﻿#define STAGE01
+#define STAGE02
+#define STAGE03
+
+using System.ComponentModel;
 
 namespace Lab07;
 
 public class Program
 {
-
-	static void Main(string[] args)
+	static void HandleServerPropertyChange(object? sender, PropertyChangedEventArgs e) // jesli main jest static to to tez musi byc static
+	{
+		if (sender is Server server)
+		{
+			object? prop = e.PropertyName switch
+			{
+				"Name" => server.Name,
+				"Status" => server.Status,
+				"Load" => server.Load
+			};
+			Console.WriteLine($"[{server.Address}]: {e.PropertyName} => {prop}");
+		}
+	}
+	static void HandleElementAdded(object? sender, CollectionChangedEventArgs<Server> e) // wazne zeby nie pomylic klasy argumentow eventu
+	{
+		if (sender is ServerSystem)
+		{
+			Console.WriteLine($"Added [{e.Element.ToString()}]");
+		}
+	}
+    static void HandleElementRemoved(object? sender, CollectionChangedEventArgs<Server> e)
+    {
+        if (sender is ServerSystem)
+        {
+            Console.WriteLine($"Removed [{e.Element.ToString()}]");
+        }
+    }
+	static void HandleElementPropertyChanged(object? sender, ElementPropertyChangedEventArgs<Server> e)
+	{
+		if (sender is ServerSystem)
+		{
+			object? newValue = e.PropertyName switch
+            {
+                "Name" => e.Element.Name,
+                "Status" => e.Element.Status,
+                "Load" => e.Element.Load,
+                _ => throw new ArgumentException()
+            };
+            Console.WriteLine($"[{e.Element.Address}]: {e.PropertyName} => {newValue.ToString()}");
+		}
+	}
+    static void Main(string[] args)
 	{
 #if STAGE01
 		Console.WriteLine("STAGE01:\n");
@@ -18,7 +60,7 @@ public class Program
 		//-----------------------------------------------------------
 		// Add your code for here...
 
-
+		firstServer.PropertyChanged += HandleServerPropertyChange;
 
 		//-----------------------------------------------------------
 
@@ -42,7 +84,14 @@ public class Program
 		//-----------------------------------------------------------
 		// Add your code for here...
 
+		system.ElementAdded += HandleElementAdded;
+		system.ElementRemoved += HandleElementRemoved;
+		system.ElementPropertyChanged += HandleElementPropertyChanged;
 
+		foreach (var server in servers)
+		{
+			system.Add(server);
+		}
 
 		//-----------------------------------------------------------
 
@@ -68,14 +117,21 @@ public class Program
 
 		Console.WriteLine("Admin has added a new rule (Rule75)!");
 
-		//-----------------------------------------------------------
-		// Add your code for here...
+        //-----------------------------------------------------------
+        // Add your code for here...
 
+        system.AddLoadRule(75, (server) =>
+        {
+            if (server.Status != Status.OverLoaded)
+            {
+                server.Status = Status.OverLoaded;
+                Console.WriteLine($"Executing Rule75... on [{server}]");
+            }
+        });
 
+        //-----------------------------------------------------------
 
-		//-----------------------------------------------------------
-
-		Console.WriteLine($"{servers[0]} is getting overloaded...");
+        Console.WriteLine($"{servers[0]} is getting overloaded...");
 		servers[0].Load = 55;
 		servers[0].Load = 70;
 		servers[0].Load = 75;
@@ -114,7 +170,7 @@ public class Program
 		//-----------------------------------------------------------
 		// Add your code for here...
 
-
+		// TODO 
 
 		//-----------------------------------------------------------
 
